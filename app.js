@@ -120,8 +120,7 @@ const el = {
   iconVolOff: document.getElementById('icon-vol-off'),
   sourceVideo: document.getElementById('source-video'),
 
-  videoSamples: document.getElementById('video-samples'),
-  imageSamples: document.getElementById('image-samples'),
+  btnSceneBlackhole: document.getElementById('btn-scene-blackhole'),
   btnWebcam: document.getElementById('btn-webcam'),
 
   colorSegBtns: document.querySelectorAll('[data-colormode]'),
@@ -639,8 +638,6 @@ function switchMode(newMode) {
   el.tabImage.setAttribute('aria-selected', String(isImage));
 
   el.uploadBtnLabel.textContent = isImage ? 'Upload Image' : 'Upload Video';
-  el.videoSamples.classList.toggle('hidden', isImage);
-  el.imageSamples.classList.toggle('hidden', !isImage);
   el.videoControls.classList.toggle('hidden', isImage);
   el.btnScatter.classList.toggle('hidden', !isImage);
   el.btnRecordWebm.classList.toggle('hidden', isImage);
@@ -695,7 +692,8 @@ function handleUploadedFile(file) {
       const img = new Image();
       img.onload = () => {
         state.currentImageSource = img;
-        document.querySelectorAll('[data-sample]').forEach((b) => b.classList.remove('active'));
+        el.btnSceneBlackhole?.classList.remove('active');
+        el.btnWebcam?.classList.remove('active');
         if (state.mode !== 'image') switchMode('image');
         else rebuildImageField(true);
         showToast('Image converted');
@@ -718,8 +716,8 @@ function handleUploadedFile(file) {
     el.iconVolOn.classList.add('hidden');
     el.iconVolOff.classList.remove('hidden');
 
-    document.querySelectorAll('[data-vsample]').forEach((b) => b.classList.remove('active'));
-    el.btnWebcam.classList.remove('active');
+    el.btnSceneBlackhole?.classList.remove('active');
+    el.btnWebcam?.classList.remove('active');
 
     el.sourceVideo.onloadedmetadata = () => {
       el.timeDuration.textContent = formatTime(el.sourceVideo.duration);
@@ -879,56 +877,30 @@ function bindEvents() {
     if (state.mode === 'image') triggerScatterIntro();
   });
 
-  // Video scenes
-  document.querySelectorAll('[data-vsample]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const sample = btn.dataset.vsample;
-      document.querySelectorAll('[data-vsample]').forEach((b) => b.classList.remove('active'));
+  // Shared scene buttons (available in both Video & Image modes)
+  if (el.btnSceneBlackhole) {
+    el.btnSceneBlackhole.addEventListener('click', () => {
+      stopWebcam();
+      el.sourceVideo.pause();
+      el.sourceVideo.srcObject = null;
+      state.videoSourceType = 'physics';
+      state.activeVideoSample = 'physics';
+      state.demoStartTime = performance.now();
+      state.isPlaying = true;
+      syncPlayPauseIcons();
+      el.btnMute.classList.add('hidden');
+      el.videoSeek.disabled = true;
+      el.timeDuration.textContent = 'LIVE';
+
+      el.btnSceneBlackhole.classList.add('active');
       el.btnWebcam.classList.remove('active');
-      btn.classList.add('active');
 
-      if (sample === 'physics') {
-        stopWebcam();
-        el.sourceVideo.pause();
-        el.sourceVideo.srcObject = null;
-        state.videoSourceType = 'physics';
-        state.activeVideoSample = 'physics';
-        state.demoStartTime = performance.now();
-        state.isPlaying = true;
-        syncPlayPauseIcons();
-        el.btnMute.classList.add('hidden');
-        el.videoSeek.disabled = true;
-      } else {
-        stopWebcam();
-        el.sourceVideo.pause();
-        el.sourceVideo.srcObject = null;
-        state.videoSourceType = 'demo';
-        state.activeVideoSample = sample;
-        state.demoStartTime = performance.now();
-        state.isPlaying = true;
-        syncPlayPauseIcons();
-        el.btnMute.classList.add('hidden');
-        el.videoSeek.disabled = true;
-      }
+      if (state.mode !== 'video') switchMode('video');
+      else startVideoLoop();
     });
-  });
+  }
 
-  // Image scenes
-  document.querySelectorAll('[data-sample]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const sample = btn.dataset.sample;
-      state.activeImageSample = sample;
-      document.querySelectorAll('[data-sample]').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      if (sample === 'blackhole') loadBlackHoleImage(false);
-      else {
-        state.currentImageSource = createSampleImage(sample);
-        rebuildImageField(true);
-      }
-    });
-  });
-
-  // Webcam
+  // Webcam (works from both Video & Image modes)
   el.btnWebcam.addEventListener('click', async () => {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       showToast('Webcam unavailable');
@@ -946,8 +918,10 @@ function bindEvents() {
       syncPlayPauseIcons();
       el.btnMute.classList.add('hidden');
       el.videoSeek.disabled = true;
-      document.querySelectorAll('[data-vsample]').forEach((b) => b.classList.remove('active'));
+      el.btnSceneBlackhole?.classList.remove('active');
       el.btnWebcam.classList.add('active');
+      if (state.mode !== 'video') switchMode('video');
+      else startVideoLoop();
       showToast('Webcam active');
     } catch {
       showToast('Webcam denied');
