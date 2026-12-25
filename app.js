@@ -386,7 +386,7 @@ function canvasCoordsFromEvent(e) {
 
 function initCanvasInteraction() {
   el.dropzone.addEventListener('pointermove', (e) => {
-    if (bhSim && state.mode === 'video' && state.videoSourceType === 'physics') {
+    if (bhSim && state.videoSourceType === 'physics' && (state.mode === 'video' || state.activeImageSample === 'blackhole')) {
       bhSim.setMouse(
         e.clientX / Math.max(window.innerWidth, 1),
         e.clientY / Math.max(window.innerHeight, 1)
@@ -526,7 +526,8 @@ function stopWebcam() {
 function startVideoLoop() {
   stopVideoLoop();
   const loop = (now) => {
-    if (state.mode !== 'video') return;
+    const showingDefaultBg = state.mode === 'image' && state.activeImageSample === 'blackhole';
+    if (state.mode !== 'video' && !showingDefaultBg) return;
 
     if (interaction.rippleActive) {
       interaction.rippleAge = (now - interaction.rippleStart) / 1000;
@@ -643,14 +644,20 @@ function switchMode(newMode) {
   el.btnRecordWebm.classList.toggle('hidden', isImage);
 
   if (isImage) {
-    stopVideoLoop();
     el.sourceVideo.pause();
-    if (!state.currentImageSource || state.activeImageSample === 'blackhole') {
-      loadBlackHoleImage(false);
-    } else {
+    if (state.activeImageSample === 'upload' && state.currentImageSource) {
+      // Uploaded image: completely still ASCII
+      stopVideoLoop();
       rebuildImageField(false);
+      startImageLoop();
+    } else {
+      // Default Black Hole background stays animated across the entire website
+      stopImageLoop();
+      state.activeImageSample = 'blackhole';
+      state.videoSourceType = 'physics';
+      state.isPlaying = true;
+      startVideoLoop();
     }
-    startImageLoop();
   } else {
     stopImageLoop();
     if (state.videoSourceType === 'gargantua' || state.videoSourceType === 'file') {
@@ -708,11 +715,16 @@ function handleUploadedFile(file) {
     reader.onload = (ev) => {
       const img = new Image();
       img.onload = () => {
+        state.activeImageSample = 'upload';
         state.currentImageSource = img;
         el.btnSceneBlackhole?.classList.remove('active');
         el.btnWebcam?.classList.remove('active');
         if (state.mode !== 'image') switchMode('image');
-        else rebuildImageField(true);
+        else {
+          stopVideoLoop();
+          rebuildImageField(false);
+          startImageLoop();
+        }
         showToast('Image converted');
       };
       img.src = ev.target.result;
@@ -899,26 +911,24 @@ function bindEvents() {
   if (el.btnSceneBlackhole) {
     el.btnSceneBlackhole.addEventListener('click', () => {
       stopWebcam();
+      stopImageLoop();
       el.sourceVideo.pause();
       el.sourceVideo.srcObject = null;
       el.btnSceneBlackhole.classList.add('active');
       el.btnWebcam.classList.remove('active');
 
-      if (state.mode === 'image') {
-        state.activeImageSample = 'blackhole';
-        loadBlackHoleImage(false);
-      } else {
-        state.videoSourceType = 'physics';
-        state.activeVideoSample = 'physics';
-        state.demoStartTime = performance.now();
-        state.isPlaying = true;
-        syncPlayPauseIcons();
-        el.btnMute.classList.add('hidden');
-        el.videoSeek.disabled = true;
-        el.timeDuration.textContent = 'LIVE';
-        syncVideoBarVisibility();
-        startVideoLoop();
-      }
+      // Animated rotating Black Hole is the default background for both modes
+      state.activeImageSample = 'blackhole';
+      state.videoSourceType = 'physics';
+      state.activeVideoSample = 'physics';
+      state.demoStartTime = performance.now();
+      state.isPlaying = true;
+      syncPlayPauseIcons();
+      el.btnMute.classList.add('hidden');
+      el.videoSeek.disabled = true;
+      el.timeDuration.textContent = 'LIVE';
+      syncVideoBarVisibility();
+      startVideoLoop();
     });
   }
 
