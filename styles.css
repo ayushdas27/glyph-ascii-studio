@@ -813,7 +813,6 @@ input[type='range']::-moz-range-thumb {
 .loader-title-wrap {
   position: relative;
   display: inline-block;
-  overflow: hidden;
   padding: 6px 14px;
 }
 
@@ -853,37 +852,42 @@ input[type='range']::-moz-range-thumb {
   transform: scale(1);
 }
 
-.loader-shine {
-  position: absolute;
-  top: -15%;
-  bottom: -15%;
-  left: -65%;
-  width: 55%;
-  pointer-events: none;
-  background: linear-gradient(
+.loader-title-wrap.shine .loader-title span.locked {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+  background-image: linear-gradient(
     110deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.08) 30%,
-    rgba(255, 255, 255, 0.96) 50%,
-    rgba(255, 210, 120, 0.35) 65%,
-    transparent 100%
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(255, 255, 255, 0.55) 36%,
+    #ffffff 49%,
+    #fff4cf 53%,
+    rgba(255, 255, 255, 0.55) 66%,
+    rgba(255, 255, 255, 0.42) 100%
   );
-  transform: skewX(-18deg);
-  opacity: 0;
+  background-size: 280% 100%;
+  background-position: 140% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  text-shadow: 0 0 22px rgba(255, 255, 255, 0.42);
+  animation: textShineSweep 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-.loader-title-wrap.shine .loader-title {
-  text-shadow: 0 0 28px rgba(255, 255, 255, 0.7), 0 0 64px rgba(245, 148, 36, 0.42);
+.loader-title-wrap.shine .loader-title span.locked:nth-child(2) {
+  animation-delay: 0.05s;
+}
+.loader-title-wrap.shine .loader-title span.locked:nth-child(3) {
+  animation-delay: 0.1s;
+}
+.loader-title-wrap.shine .loader-title span.locked:nth-child(4) {
+  animation-delay: 0.15s;
+}
+.loader-title-wrap.shine .loader-title span.locked:nth-child(5) {
+  animation-delay: 0.2s;
 }
 
-.loader-title-wrap.shine .loader-shine {
-  opacity: 1;
-  animation: shineSweep 0.78s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-@keyframes shineSweep {
-  0% { left: -65%; }
-  100% { left: 125%; }
+@keyframes textShineSweep {
+  0% { background-position: 140% 0; }
+  100% { background-position: -80% 0; }
 }
 
 .loader-divider {
