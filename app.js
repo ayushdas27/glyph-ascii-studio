@@ -638,7 +638,7 @@ function switchMode(newMode) {
   el.tabImage.setAttribute('aria-selected', String(isImage));
 
   el.uploadBtnLabel.textContent = isImage ? 'Upload Image' : 'Upload Video';
-  el.videoControls.classList.toggle('hidden', isImage);
+  syncVideoBarVisibility();
   el.btnScatter.classList.toggle('hidden', !isImage);
   el.btnRecordWebm.classList.toggle('hidden', isImage);
 
@@ -673,6 +673,11 @@ function loadBlackHoleImage(triggerIntro = false) {
     rebuildImageField(triggerIntro);
   };
   img.src = 'assets/blackhole.jpg';
+}
+
+function syncVideoBarVisibility() {
+  const showBar = state.mode === 'video' && state.videoSourceType === 'file';
+  el.videoControls.classList.toggle('hidden', !showBar);
 }
 
 function syncPlayPauseIcons() {
@@ -724,6 +729,7 @@ function handleUploadedFile(file) {
       el.sourceVideo.play().catch(() => {});
       state.isPlaying = true;
       syncPlayPauseIcons();
+      syncVideoBarVisibility();
       if (state.mode !== 'video') switchMode('video');
       else startVideoLoop();
       showToast('Video loaded');
@@ -894,6 +900,7 @@ function bindEvents() {
 
       el.btnSceneBlackhole.classList.add('active');
       el.btnWebcam.classList.remove('active');
+      syncVideoBarVisibility();
 
       if (state.mode !== 'video') switchMode('video');
       else startVideoLoop();
@@ -920,6 +927,7 @@ function bindEvents() {
       el.videoSeek.disabled = true;
       el.btnSceneBlackhole?.classList.remove('active');
       el.btnWebcam.classList.add('active');
+      syncVideoBarVisibility();
       if (state.mode !== 'video') switchMode('video');
       else startVideoLoop();
       showToast('Webcam active');
