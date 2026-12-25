@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GLYPH — Interstellar ASCII Studio</title>
+  <meta name="description" content="Fullscreen interactive rotating Gargantua black hole and Image/Video to ASCII art converter." />
+  <meta name="theme-color" content="#030201" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="loading-active">
+  <!-- Deep dark space background with whisper-thin cosmic dust -->
+  <canvas id="cloud-bg" class="cloud-bg" aria-hidden="true"></canvas>
+
+  <!-- Loading Screen: ONLY yellow, orange, brown scramble -> plain white -> shine -->
+  <div id="loader" class="loader" role="dialog" aria-modal="true" aria-label="Loading Glyph Studio">
+    <div id="loader-glyphs" class="loader-glyphs" aria-hidden="true"></div>
+
+    <div class="loader-center">
+      <div class="loader-eyebrow">INTERSTELLAR ASCII ENGINE</div>
+      <div id="loader-title-wrap" class="loader-title-wrap">
+        <h1 id="loader-title" class="loader-title" aria-label="GLYPH">
+          <span data-char="G">G</span>
+          <span data-char="L">L</span>
+          <span data-char="Y">Y</span>
+          <span data-char="P">P</span>
+          <span data-char="H">H</span>
+        </h1>
+        <div class="loader-shine" aria-hidden="true"></div>
+      </div>
+      <div class="loader-divider"></div>
+      <div class="loader-sub">
+        <p class="loader-welcome">WELCOME.</p>
+        <p class="loader-tagline">Beyond the event horizon.</p>
+      </div>
+      <div class="loader-progress-wrap" aria-hidden="true">
+        <div id="loader-progress-bar" class="loader-progress-bar"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fullscreen Interactive ASCII Stage (Covers the entire viewport) -->
+  <div id="dropzone" class="fullscreen-stage interactive-cursor" tabindex="0" aria-label="Interactive ASCII Black Hole. Move cursor to warp, click for pulse, or drop an image or video.">
+    <canvas id="ascii-canvas"></canvas>
+
+    <!-- Original comparison overlay (when Split Compare is enabled) -->
+    <div id="compare-layer" class="compare-layer hidden" aria-hidden="true">
+      <canvas id="original-canvas"></canvas>
+    </div>
+    <div id="compare-handle" class="compare-handle hidden" role="slider" aria-label="Comparison slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0">
+      <div class="compare-knob">
+        <span>‹</span><span>›</span>
+      </div>
+    </div>
+
+    <!-- Drag-over overlay -->
+    <div id="drag-overlay" class="drag-overlay" aria-hidden="true">
+      <div class="drag-box">
+        <p class="drag-glyph">[ + ]</p>
+        <p id="drag-label" class="drag-text">DROP IMAGE OR VIDEO TO CONVERT</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Minimal Floating Top Bar (No Replay Intro, No Status Badge) -->
+  <header class="site-header">
+    <a href="#top" class="brand-mark" aria-label="GLYPH home">
+      <span class="brand-name">GLYPH</span>
+    </a>
+
+    <nav class="menu-bar" aria-label="Studio menu">
+      <button id="btn-menu-upload" type="button" class="menu-tab" aria-expanded="false" aria-controls="drawer-upload">
+        Upload
+      </button>
+      <button id="btn-menu-editor" type="button" class="menu-tab" aria-expanded="false" aria-controls="drawer-editor">
+        Editor
+      </button>
+    </nav>
+  </header>
+
+  <!-- Collapsible Drawer 1: Upload (Mode, File Upload, Quick Demos, Actions) -->
+  <aside id="drawer-upload" class="floating-drawer hidden" aria-label="Upload options">
+    <div class="drawer-header">
+      <span class="drawer-title">UPLOAD</span>
+      <button type="button" class="drawer-close" data-close="drawer-upload" aria-label="Close upload menu">×</button>
+    </div>
+
+    <div class="control-block">
+      <label class="control-label">MODE</label>
+      <div class="segmented" role="tablist" aria-label="Conversion mode">
+        <button id="tab-video" type="button" role="tab" aria-selected="true" class="mode-btn active" data-mode="video">
+          Video
+        </button>
+        <button id="tab-image" type="button" role="tab" aria-selected="false" class="mode-btn" data-mode="image">
+          Image
+        </button>
+      </div>
+    </div>
+
+    <div class="control-block">
+      <label class="btn-primary upload-full" for="file-input">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="17 8 12 3 7 8" />
+          <line x1="12" y1="3" x2="12" y2="15" />
+        </svg>
+        <span id="upload-btn-label">Upload Video</span>
+      </label>
+      <input id="file-input" type="file" accept="video/*,image/*" hidden />
+
+      <div class="action-row">
+        <button id="btn-scatter" type="button" class="chip-btn hidden">Scatter Intro</button>
+        <button id="btn-compare" type="button" class="chip-btn">Split Compare</button>
+      </div>
+    </div>
+
+    <div class="panel-divider"></div>
+
+    <div class="control-block">
+      <label class="control-label">SCENES &amp; DEMOS</label>
+      <div id="video-samples" class="samples-list">
+        <button type="button" class="sample-chip active" data-vsample="physics">Kerr Sim</button>
+        <button type="button" class="sample-chip" data-vsample="nebula">Plasma</button>
+        <button type="button" class="sample-chip" data-vsample="rings">Solar Gyro</button>
+        <button type="button" class="sample-chip" id="btn-webcam">Webcam</button>
+      </div>
+      <div id="image-samples" class="samples-list hidden">
+        <button type="button" class="sample-chip active" data-sample="blackhole">Black Hole</button>
+        <button type="button" class="sample-chip" data-sample="prism">Prism Sphere</button>
+        <button type="button" class="sample-chip" data-sample="dune">Solar Horizon</button>
+      </div>
+    </div>
+
+    <!-- Video Playback Controls (inside Upload drawer when in Video mode) -->
+    <div id="video-controls" class="video-bar">
+      <button id="btn-play-pause" type="button" class="icon-btn" aria-label="Play or pause">
+        <svg id="icon-pause" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <rect x="6" y="4" width="4" height="16" />
+          <rect x="14" y="4" width="4" height="16" />
+        </svg>
+        <svg id="icon-play" class="hidden" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <polygon points="5 3 19 12 5 21 5 3" />
+        </svg>
+      </button>
+      <span id="time-current" class="time-label">00:00</span>
+      <input id="video-seek" type="range" min="0" max="100" value="0" step="0.1" class="seek-slider" aria-label="Seek video" />
+      <span id="time-duration" class="time-label">00:00</span>
+      <button id="btn-mute" type="button" class="icon-btn hidden" aria-label="Mute or unmute">
+        <svg id="icon-vol-on" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+        </svg>
+        <svg id="icon-vol-off" class="hidden" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+          <line x1="23" y1="9" x2="17" y2="15" />
+          <line x1="17" y1="9" x2="23" y2="15" />
+        </svg>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Collapsible Drawer 2: Editor (Color, Detail, Ramp, Adjustments, Exports) -->
+  <aside id="drawer-editor" class="floating-drawer hidden" aria-label="Editor options">
+    <div class="drawer-header">
+      <span class="drawer-title">EDITOR</span>
+      <button type="button" class="drawer-close" data-close="drawer-editor" aria-label="Close editor menu">×</button>
+    </div>
+
+    <div class="control-block">
+      <label class="control-label">COLOR MODE</label>
+      <div class="segmented" role="radiogroup" aria-label="Color output mode">
+        <button type="button" class="seg-btn active" data-colormode="color" role="radio" aria-checked="true">
+          <span class="swatch swatch-color" aria-hidden="true"></span>
+          <span>Colour</span>
+        </button>
+        <button type="button" class="seg-btn" data-colormode="bw" role="radio" aria-checked="false">
+          <span class="swatch swatch-bw" aria-hidden="true"></span>
+          <span>B&amp;W</span>
+        </button>
+      </div>
+
+      <div id="mono-tint-row" class="tint-row hidden">
+        <span class="tiny-label">TONE</span>
+        <div class="tint-swatches">
+          <button type="button" class="tint-dot active" data-tint="#f5f5f5" title="Pure White" style="--c:#f5f5f5"></button>
+          <button type="button" class="tint-dot" data-tint="#ffd07b" title="Solar Yellow" style="--c:#ffd07b"></button>
+          <button type="button" class="tint-dot" data-tint="#e68232" title="Accretion Orange" style="--c:#e68232"></button>
+          <button type="button" class="tint-dot" data-tint="#9c5625" title="Warm Brown" style="--c:#9c5625"></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-divider"></div>
+
+    <div class="control-block">
+      <div class="control-label-row">
+        <label for="ctrl-cols" class="control-label">DETAIL / WIDTH</label>
+        <span id="val-cols" class="control-value">160 COLS</span>
+      </div>
+      <input id="ctrl-cols" type="range" min="60" max="240" value="160" step="2" />
+    </div>
+
+    <div class="control-block">
+      <label for="ctrl-charset" class="control-label">CHARACTER SET</label>
+      <select id="ctrl-charset" class="mono-select">
+        <option value="classic" selected>Classic Ramp ( .:-=+*#%@)</option>
+        <option value="detailed">Detailed ($@B%8&amp;WM#*oahkbd...)</option>
+        <option value="blocks">Unicode Blocks (█▓▒░ )</option>
+        <option value="matrix">Binary / Code (01)</option>
+        <option value="minimal">Minimalist (#+=:. )</option>
+      </select>
+    </div>
+
+    <div class="control-block sliders-group">
+      <div>
+        <div class="control-label-row">
+          <label for="ctrl-brightness" class="control-label">BRIGHTNESS</label>
+          <span id="val-brightness" class="control-value">0</span>
+        </div>
+        <input id="ctrl-brightness" type="range" min="-80" max="80" value="0" />
+      </div>
+
+      <div>
+        <div class="control-label-row">
+          <label for="ctrl-contrast" class="control-label">CONTRAST</label>
+          <span id="val-contrast" class="control-value">1.18</span>
+        </div>
+        <input id="ctrl-contrast" type="range" min="0.5" max="2.5" value="1.18" step="0.05" />
+      </div>
+
+      <div id="sat-wrap">
+        <div class="control-label-row">
+          <label for="ctrl-saturation" class="control-label">COLOR BOOST</label>
+          <span id="val-saturation" class="control-value">1.35</span>
+        </div>
+        <input id="ctrl-saturation" type="range" min="0.5" max="2.5" value="1.35" step="0.05" />
+      </div>
+    </div>
+
+    <div class="control-block toggles-row">
+      <label class="toggle-chip">
+        <input id="ctrl-interactive" type="checkbox" checked />
+        <span>Interactive</span>
+      </label>
+      <label class="toggle-chip">
+        <input id="ctrl-invert" type="checkbox" />
+        <span>Invert</span>
+      </label>
+      <label class="toggle-chip">
+        <input id="ctrl-glow" type="checkbox" checked />
+        <span>Glow</span>
+      </label>
+      <button id="btn-reset" type="button" class="toggle-chip reset-chip">Reset</button>
+    </div>
+
+    <div class="panel-divider"></div>
+
+    <div class="control-block export-block">
+      <label class="control-label">EXPORT</label>
+      <button id="btn-download-png" type="button" class="btn-secondary btn-export-main">
+        Download PNG
+      </button>
+      <button id="btn-record-webm" type="button" class="btn-primary btn-record">
+        <span class="rec-dot" aria-hidden="true"></span>
+        <span id="record-label">Record Video (.WebM)</span>
+      </button>
+      <div class="export-secondary">
+        <button id="btn-copy-txt" type="button" class="btn-secondary">Copy ASCII</button>
+        <button id="btn-download-txt" type="button" class="btn-secondary">Save .TXT</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Source Video Element (loads rotating Gargantua MP4 by default) -->
+  <video id="source-video" playsinline loop muted autoplay crossorigin="anonymous" hidden></video>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
