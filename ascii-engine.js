@@ -318,10 +318,8 @@ export function renderInteractiveField(
             drawColor = '#fff1cc';
           }
         }
-      } else if (interactiveEnabled) {
-        // Gentle living shimmer for other images
-        x += Math.sin(t + g.phase) * 0.35;
-        y += Math.cos(t * 0.85 + g.phase) * 0.35;
+      } else {
+        // Image mode stays completely still when idle (no auto-shimmer)
       }
 
       if (interactiveEnabled) {

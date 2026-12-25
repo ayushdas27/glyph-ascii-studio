@@ -477,7 +477,7 @@ function startImageLoop() {
         interaction,
         state.glow,
         now,
-        state.activeImageSample === 'blackhole'
+        false
       );
     }
     state.imageRafId = requestAnimationFrame(loop);
@@ -645,10 +645,10 @@ function switchMode(newMode) {
   if (isImage) {
     stopVideoLoop();
     el.sourceVideo.pause();
-    if (!state.currentImageSource) {
-      loadBlackHoleImage(true);
+    if (!state.currentImageSource || state.activeImageSample === 'blackhole') {
+      loadBlackHoleImage(false);
     } else {
-      rebuildImageField(true);
+      rebuildImageField(false);
     }
     startImageLoop();
   } else {
@@ -663,6 +663,18 @@ function switchMode(newMode) {
 }
 
 function loadBlackHoleImage(triggerIntro = false) {
+  // Capture a still frame of the exact same RK4 Kerr black hole used in Video mode
+  if (bhSim) {
+    bhSim.setMouse(0.5, 0.5);
+    bhSim.render(0);
+    const snap = document.createElement('canvas');
+    snap.width = bhSim.canvas.width;
+    snap.height = bhSim.canvas.height;
+    snap.getContext('2d').drawImage(bhSim.canvas, 0, 0);
+    state.currentImageSource = snap;
+    rebuildImageField(triggerIntro);
+    return;
+  }
   const img = new Image();
   img.onload = () => {
     state.currentImageSource = img;
@@ -889,21 +901,24 @@ function bindEvents() {
       stopWebcam();
       el.sourceVideo.pause();
       el.sourceVideo.srcObject = null;
-      state.videoSourceType = 'physics';
-      state.activeVideoSample = 'physics';
-      state.demoStartTime = performance.now();
-      state.isPlaying = true;
-      syncPlayPauseIcons();
-      el.btnMute.classList.add('hidden');
-      el.videoSeek.disabled = true;
-      el.timeDuration.textContent = 'LIVE';
-
       el.btnSceneBlackhole.classList.add('active');
       el.btnWebcam.classList.remove('active');
-      syncVideoBarVisibility();
 
-      if (state.mode !== 'video') switchMode('video');
-      else startVideoLoop();
+      if (state.mode === 'image') {
+        state.activeImageSample = 'blackhole';
+        loadBlackHoleImage(false);
+      } else {
+        state.videoSourceType = 'physics';
+        state.activeVideoSample = 'physics';
+        state.demoStartTime = performance.now();
+        state.isPlaying = true;
+        syncPlayPauseIcons();
+        el.btnMute.classList.add('hidden');
+        el.videoSeek.disabled = true;
+        el.timeDuration.textContent = 'LIVE';
+        syncVideoBarVisibility();
+        startVideoLoop();
+      }
     });
   }
 
