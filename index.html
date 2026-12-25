@@ -12,6 +12,17 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body class="loading-active">
+  <!-- SVG Liquid Glass Refraction Filter -->
+  <svg width="0" height="0" style="position:absolute;pointer-events:none;" aria-hidden="true">
+    <defs>
+      <filter id="liquid-glass" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.012 0.018" numOctaves="2" seed="7" result="noise" />
+        <feGaussianBlur in="noise" stdDeviation="1.4" result="smoothNoise" />
+        <feDisplacementMap in="SourceGraphic" in2="smoothNoise" scale="10" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </defs>
+  </svg>
+
   <!-- Deep dark space background with whisper-thin cosmic dust -->
   <canvas id="cloud-bg" class="cloud-bg" aria-hidden="true"></canvas>
 
