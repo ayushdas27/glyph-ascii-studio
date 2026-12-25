@@ -419,6 +419,7 @@ button,
 
 .action-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 7px;
 }
 

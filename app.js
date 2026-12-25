@@ -99,8 +99,10 @@ const el = {
   tabImage: document.getElementById('tab-image'),
   uploadBtnLabel: document.getElementById('upload-btn-label'),
   fileInput: document.getElementById('file-input'),
+  uploadActions: document.getElementById('upload-actions'),
   btnScatter: document.getElementById('btn-scatter'),
   btnCompare: document.getElementById('btn-compare'),
+  btnRemoveFile: document.getElementById('btn-remove-file'),
 
   dropzone: document.getElementById('dropzone'),
   asciiCanvas: document.getElementById('ascii-canvas'),
@@ -640,7 +642,6 @@ function switchMode(newMode) {
 
   el.uploadBtnLabel.textContent = isImage ? 'Upload Image' : 'Upload Video';
   syncVideoBarVisibility();
-  el.btnScatter.classList.toggle('hidden', !isImage);
   el.btnRecordWebm.classList.toggle('hidden', isImage);
 
   if (isImage) {
@@ -694,9 +695,65 @@ function loadBlackHoleImage(triggerIntro = false) {
   img.src = 'assets/blackhole.jpg';
 }
 
+function hasUploadedFile() {
+  return (
+    (state.mode === 'image' && state.activeImageSample === 'upload' && Boolean(state.currentImageSource)) ||
+    (state.mode === 'video' && state.videoSourceType === 'file')
+  );
+}
+
+function syncUploadActionsVisibility() {
+  const uploaded = hasUploadedFile();
+  const isImageUploaded = state.mode === 'image' && uploaded;
+  el.btnCompare.classList.toggle('hidden', !uploaded);
+  el.btnRemoveFile.classList.toggle('hidden', !uploaded);
+  el.btnScatter.classList.toggle('hidden', !isImageUploaded);
+  el.uploadActions.classList.toggle('hidden', !uploaded);
+
+  if (!uploaded && state.compareEnabled) {
+    state.compareEnabled = false;
+    el.btnCompare.classList.remove('active');
+    updateCompareClip();
+  }
+}
+
 function syncVideoBarVisibility() {
   const showBar = state.mode === 'video' && state.videoSourceType === 'file';
   el.videoControls.classList.toggle('hidden', !showBar);
+  syncUploadActionsVisibility();
+}
+
+function clearUploadedFile() {
+  if (state.isRecording) stopRecording();
+  stopWebcam();
+  stopImageLoop();
+  el.sourceVideo.pause();
+  el.sourceVideo.removeAttribute('src');
+  el.sourceVideo.srcObject = null;
+  if (state.videoObjectUrl) {
+    URL.revokeObjectURL(state.videoObjectUrl);
+    state.videoObjectUrl = null;
+  }
+  state.currentImageSource = null;
+  state.currentField = null;
+  state.activeImageSample = 'blackhole';
+  state.videoSourceType = 'physics';
+  state.activeVideoSample = 'physics';
+  state.demoStartTime = performance.now();
+  state.isPlaying = true;
+  state.compareEnabled = false;
+  el.btnCompare.classList.remove('active');
+  updateCompareClip();
+  el.fileInput.value = '';
+  el.btnSceneBlackhole?.classList.add('active');
+  el.btnWebcam?.classList.remove('active');
+  el.btnMute.classList.add('hidden');
+  el.videoSeek.disabled = true;
+  el.timeDuration.textContent = 'LIVE';
+  syncPlayPauseIcons();
+  syncVideoBarVisibility();
+  startVideoLoop();
+  showToast('File removed');
 }
 
 function syncPlayPauseIcons() {
@@ -725,6 +782,7 @@ function handleUploadedFile(file) {
           rebuildImageField(false);
           startImageLoop();
         }
+        syncUploadActionsVisibility();
         showToast('Image converted');
       };
       img.src = ev.target.result;
@@ -906,6 +964,8 @@ function bindEvents() {
   el.btnScatter.addEventListener('click', () => {
     if (state.mode === 'image') triggerScatterIntro();
   });
+
+  el.btnRemoveFile.addEventListener('click', clearUploadedFile);
 
   // Shared scene buttons (available in both Video & Image modes)
   if (el.btnSceneBlackhole) {
@@ -1104,6 +1164,7 @@ function init() {
   // Start fullscreen real-time RK4 Kerr Black Hole physics ASCII simulation
   el.videoSeek.disabled = true;
   el.timeDuration.textContent = 'LIVE';
+  syncUploadActionsVisibility();
   startVideoLoop();
 
   // Play yellow/orange/brown scramble -> plain white -> shine loading screen
